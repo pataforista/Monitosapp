@@ -13,22 +13,22 @@ let game = null;
 
 export function init(callbacks) { hooks = callbacks; renderStart(); }
 export const active = () => !!game;
-const screen = (...nodes) => $("memoryBody").replaceChildren(...nodes);
+const screen = (...nodes) => { $("memoryBody").replaceChildren(...nodes); hooks.layout(); };
 const recordKey = (pairs) => `memo-${pairs}`;
 
-function stop() { clearTimeout(game?.timer); game = null; hooks.playing?.(false); }
+function stop() { clearTimeout(game?.timer); game = null; }
 
 export function renderStart() {
   stop();
-  screen(el("div", { class: "panel" },
-    el("div", { class: "big-emoji", "aria-hidden": "true" }, "🃏"),
-    el("h2", {}, "Memorama"),
-    el("p", {}, "Voltea dos cartas y encuentra las parejas en el menor número de turnos. Funciona sin internet."),
+  screen();
+  $("memoryCard").replaceChildren(
+    el("h3", {}, "🃏 Memorama"),
+    el("p", {}, "Encuentra las parejas en pocos turnos."),
     el("div", { class: "levels" }, ...LEVELS.map(({ pairs, name }) => {
       const best = store.getRecord(recordKey(pairs));
-      return el("button", { class: "btn primary big", type: "button", onclick: () => start(pairs) },
-        el("span", {}, name), el("small", {}, `${pairs} parejas`), el("small", {}, best === null ? "Sin récord" : `Récord: ${best} turnos`));
-    }))));
+      return el("button", { class: "btn", type: "button", onclick: () => start(pairs) },
+        el("span", {}, name), el("small", {}, best === null ? `${pairs} parejas` : `Récord: ${best}`));
+    })));
 }
 
 /** Reúne fotos de especies distintas; lo que no llegue a tiempo va con dibujo. */
@@ -63,7 +63,6 @@ async function gather(pairs) {
 
 async function start(pairs) {
   const g = game = { pairs, open: [], found: 0, turns: 0, busy: false, timer: 0 };
-  hooks.playing(true);
   screen(el("div", { class: "panel" }, el("div", { class: "hourglass", "aria-hidden": "true" }, "⏳"), el("p", { role: "status" }, "Barajando las cartas…")));
   const deck = await gather(pairs);
   if (game !== g) return;
@@ -152,7 +151,7 @@ function finish(g) {
     el("p", {}, isRecord ? "¡Nuevo récord!" : `Tu récord: ${best} turnos.`),
     el("div", { class: "row center" },
       el("button", { class: "btn primary big", type: "button", onclick: () => start(g.pairs) }, "Jugar otra vez"),
-      el("button", { class: "btn big", type: "button", onclick: renderStart }, "Cambiar nivel")),
+      el("button", { class: "btn big", type: "button", onclick: renderStart }, "◀ Otros juegos")),
     credits.length ? el("details", { class: "credits" }, el("summary", {}, "Créditos de las fotos"),
       ...credits.map((c) => el("div", {}, el("strong", {}, c.name), credit(c.item)))) : null));
   $("memoryBody").querySelector("button").focus({ preventScroll: true });

@@ -1,5 +1,5 @@
 // Sube VERSION cuando cambie la lista de archivos.
-const VERSION = "v8";
+const VERSION = "v9";
 const APP = `monitos-app-${VERSION}`;
 const VIEWED = "monitos-fotos-v1";
 const ALBUM = "monitos-album-v1";
@@ -59,7 +59,7 @@ async function remind() {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil((async () => {
-    const target = new URL("./#adivina", self.registration.scope).href;
+    const target = new URL("./#jugar", self.registration.scope).href;
     const [open] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     if (!open) return self.clients.openWindow(target);
     await open.focus();

@@ -36,14 +36,14 @@
 
     <nav class="tabs" aria-label="Secciones">
       <a class="tab" href="#explorar"><span aria-hidden="true">🐾</span>Explorar</a>
-      <a class="tab" href="#adivina"><span aria-hidden="true">🔎</span>Adivina<span id="dailyDot" class="dot" hidden><span class="sr-only">, reto de hoy pendiente</span></span></a>
-      <a class="tab" href="#memorama"><span aria-hidden="true">🃏</span>Memorama</a>
+      <a class="tab" href="#jugar"><span aria-hidden="true">🎮</span>Jugar<span id="dailyDot" class="dot" hidden><span class="sr-only">, reto de hoy pendiente</span></span></a>
       <a class="tab" href="#album"><span aria-hidden="true">⭐</span>Álbum</a>
-      <a class="tab" href="#buscar"><span aria-hidden="true">🔍</span>Buscar</a>
     </nav>
 
     <div id="filters" class="filters">
-      <div id="animals" class="chips" role="group" aria-label="Animal"></div>
+      <div id="exploreSlot"><div id="animals" class="chips" role="group" aria-label="Animal"></div></div>
+      <a id="goSearch" class="btn" href="#buscar" aria-label="Buscar un animal"><span aria-hidden="true">🔍</span></a>
+      <a id="goBack" class="btn" href="#explorar">◀ Explorar</a>
       <label id="pdCheck" class="check" title="Muestra solo fotos CC0 o de dominio público. Al desmarcar, incluye también las Creative Commons.">
         <input id="onlyPD" type="checkbox" /> Solo dominio público
       </label>
@@ -67,7 +67,7 @@
             <div class="row center">
               <button id="btnRetry" class="btn primary" type="button">Reintentar</button>
               <button id="btnAllowCC" class="btn" type="button" hidden>Incluir Creative Commons</button>
-              <a class="btn" href="#memorama">Jugar memorama</a>
+              <a class="btn" href="#jugar">Ir a los juegos</a>
             </div>
           </div>
         </div>
@@ -88,8 +88,17 @@
       </div>
     </section>
 
-    <section id="view-adivina" aria-label="Adivina quién es" hidden><div id="quizBody"></div></section>
-    <section id="view-memorama" aria-label="Memorama" hidden><div id="memoryBody"></div></section>
+    <section id="view-jugar" aria-label="Jugar" hidden>
+      <div id="hub" class="hub">
+        <div id="dailyBox" class="card"></div>
+        <h2>Partida libre</h2>
+        <div id="playSlot"></div>
+        <div id="quizCard" class="card"></div>
+        <div id="memoryCard" class="card"></div>
+      </div>
+      <div id="quizBody"></div>
+      <div id="memoryBody"></div>
+    </section>
 
     <section id="view-album" class="padded" aria-label="Álbum" hidden>
       <h2>Mis fotos <span id="albumCount"></span></h2>
@@ -137,9 +146,9 @@
   <dialog id="help" class="dialog help" aria-labelledby="helpTitle">
     <div class="dialog-title" id="helpTitle" tabindex="-1" autofocus>Cómo se usa</div>
     <ul>
-      <li><strong>Explorar:</strong> toca «Otro» o desliza la foto. Con teclado: ◀ ▶ para moverte y G para guardar.</li>
-      <li><strong>Adivina:</strong> elige el nombre antes de que la foto se aclare. El reto del día es igual para todos y se puede compartir. Con teclado: 1 a 4.</li>
-      <li><strong>Memorama:</strong> encuentra las parejas en pocos turnos.</li>
+      <li><strong>Explorar:</strong> toca «Otro» o desliza la foto; la lupa busca un animal concreto. Con teclado: ◀ ▶ para moverte y G para guardar.</li>
+      <li><strong>Jugar, Adivina:</strong> elige el nombre antes de que la foto se aclare. El reto del día es igual para todos y se puede compartir. Con teclado: 1 a 4.</li>
+      <li><strong>Jugar, Memorama:</strong> encuentra las parejas en pocos turnos.</li>
       <li><strong>Álbum:</strong> tus fotos guardadas y las especies que has descubierto.</li>
       <li><strong>Sin internet:</strong> puedes ver las fotos que ya viste o guardaste.</li>
     </ul>

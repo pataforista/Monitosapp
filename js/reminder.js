@@ -1,5 +1,5 @@
 // Recordatorio del reto diario. Sin servidor hay dos caminos: el aviso
-// periódico del sistema (Android con la app instalada) o el calendario.
+// periódico del sistema (Chrome o Edge con la app instalada) o el calendario.
 import { getSetting, setSetting, dailyDone, today } from "./store.js";
 import { $, toast } from "./ui.js";
 
@@ -40,7 +40,7 @@ async function turnOn(ready) {
     toast("🔔 Listo. Te aviso los días que no hayas jugado.");
   } catch (err) {
     console.warn(err);
-    toast("El teléfono no lo permitió. Prueba con el calendario.");
+    toast("El sistema no lo permitió. Prueba con el calendario.");
   }
   render();
 }

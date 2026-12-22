@@ -80,8 +80,11 @@ function begin(kind) {
 }
 
 async function loadDaily({ photos: list }) {
-  for (const item of list.slice(0, 4)) {
-    try { return await photos.loadItem(item); } catch { /* la siguiente de la misma especie */ }
+  for (let lap = 0; lap < 2; lap++) {
+    for (const item of list.slice(0, 4)) {
+      try { return await photos.loadItem(item); } catch { /* la siguiente de la misma especie */ }
+    }
+    if (!lap) await new Promise((r) => setTimeout(r, 3000)); // Commons pudo estar saturado
   }
   throw new Error("no-load");
 }
@@ -104,13 +107,21 @@ async function round() {
   try { photo = await g.upcoming; }
   catch {
     if (game !== g) return;
-    if (g.round > 0 && !g.daily) return finish(true);
+    if (g.daily) { // el avance se conserva
+      sound("bad");
+      return screen(el("div", { class: "panel" },
+        el("h2", {}, "La foto no llegó"),
+        el("p", {}, `${navigator.onLine ? "Wikimedia no respondió." : "No hay internet."} Tu avance sigue aquí: vas en la ${g.round + 1} de ${g.total}.`),
+        el("button", { class: "btn primary big", type: "button", id: "quizRetry", onclick: () => { queueNext(g); round(); } }, "Reintentar"),
+        el("button", { class: "btn", type: "button", onclick: renderStart }, "Salir")));
+    }
+    if (g.round > 0) return finish(true);
     stop();
     sound("bad");
     return screen(el("div", { class: "panel" },
       el("h2", {}, "No hay fotos para jugar"),
       el("p", {}, navigator.onLine ? "Wikimedia no respondió. Prueba otra vez en unos segundos." : "Este juego necesita internet o fotos guardadas. El memorama sí funciona sin conexión."),
-      el("button", { class: "btn primary big", type: "button", onclick: () => { photos.retryNow(); if (g.daily) startDaily(); else start(); } }, "Reintentar")));
+      el("button", { class: "btn primary big", type: "button", onclick: () => { photos.retryNow(); start(); } }, "Reintentar")));
   }
   if (game !== g) return;
 

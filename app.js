@@ -185,8 +185,13 @@ async function init() {
   setupKeys();
   renderCollected();
 
-  try { store.migrateOldData(await photos.loadCatalog()); }
-  catch (err) { console.warn(err); }
+  try {
+    await photos.loadCatalog();
+    if (store.hasOldData()) {
+      const res = await fetch("./catalogo-anterior.json");
+      if (res.ok) store.migrateOldData((await res.json()).items);
+    }
+  } catch (err) { console.warn(err); }
 
   quiz.renderStart();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderDaily(); reminder.sync(quiz.dailyReady()); } }); // pudo cambiar el día

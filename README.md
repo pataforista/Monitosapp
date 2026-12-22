@@ -25,7 +25,8 @@ Abre `http://localhost:8000`. Para publicar, sube la carpeta tal cual a cualquie
 | --- | --- |
 | Especies, datos curiosos y categoría de Commons | `js/species.js` |
 | Origen de las fotos y filtro de licencia | `js/photos.js` |
-| Fotos de respaldo | `catalog.json` |
+| Fotos revisadas a mano (juegos, reto y respaldo) | `catalog.json` |
+| Catálogo viejo, solo para recuperar favoritos antiguos | `catalogo-anterior.json` |
 | Recordatorio diario (aviso y calendario) | `js/reminder.js`, `service-worker.js`, `recordatorios/` |
 | Archivos disponibles sin conexión | `service-worker.js` (sube `VERSION` si cambia la lista) |
 

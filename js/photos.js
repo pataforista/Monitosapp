@@ -11,7 +11,7 @@ export const CACHE_VIEWED = "monitos-fotos-v1";
 export const CACHE_ALBUM = "monitos-album-v1";
 
 // Restos que se cuelan en las categorías y no son el animal vivo.
-const NOISE = /skull|jaw|mandible|bestanddeelnr|anefo|lccn|\b(1[6-8]\d\d|19[0-7]\d)\b|skelet|squelette|taxiderm|stuffed|specimen|museum|drawing|sketch|illustrat|engraving|painting|\bart\b|\bmap\b|\brange\b|stamp|statue|statuette|sculpt|figur|toy|logo|diagram|dissect|anatom|corpse|dead|\bbones?\b|\bplate\b|poster|book|\bsigns?\b|hybrid|mixed|\bmix\b|\bhands?\b|\bfoot\b|tooth|teeth|dent|enclosure|house|exhibit|cage|postcard|carte|histor|president|soldier|\barmy\b|military|\bcar\b|comic|arcade|\bpcb\b|costume|tattoo|x-?ray|\becg\b|chromosom|\bcells?\b|\bwith (a )?(man|woman|girl|boy|owner)/i;
+const NOISE = /skull|\bskin\b|\bpelt|\bfur\b|footprint|\bwound|jaw|mandible|bestanddeelnr|anefo|lccn|\b(1[6-8]\d\d|19[0-7]\d)\b|skelet|squelette|taxiderm|stuffed|specimen|museum|drawing|sketch|illustrat|engraving|painting|\bart\b|\bmap\b|\brange\b|stamp|statue|statuette|sculpt|figur|toy|logo|diagram|dissect|anatom|corpse|dead|\bbones?\b|\bplate\b|poster|book|\bsigns?\b|hybrid|mixed|\bmix\b|\bhands?\b|\bfoot\b|tooth|teeth|dent|enclosure|house|exhibit|cage|postcard|carte|histor|president|soldier|\barmy\b|military|\bcar\b|comic|arcade|\bpcb\b|costume|tattoo|x-?ray|\becg\b|chromosom|\bcells?\b|\bwith (a )?(man|woman|girl|boy|owner)/i;
 const PD = /\bcc0\b|public domain|dominio público|^pd\b|no restrictions/i;
 
 let catalog = [];
@@ -164,7 +164,7 @@ async function fallbackItems(match) {
   const fresh = (list) => [...shuffle(list.filter((i) => !shown.has(i.id))), ...shuffle(list.filter((i) => shown.has(i.id)))];
   const all = [...known.values()];
   const saved = fresh(all.filter((i) => cached.has(new URL(i.url).href)));
-  const remote = navigator.onLine ? fresh(all.filter((i) => !saved.includes(i))).slice(0, 3) : [];
+  const remote = navigator.onLine ? fresh(all.filter((i) => !saved.includes(i))).slice(0, 6) : [];
   return [...saved, ...remote];
 }
 
@@ -209,8 +209,12 @@ export async function nextPhoto(group, { avoid = [], game = false } = {}) {
   // Commons limita las peticiones seguidas: el catálogo cubre los juegos
   // y la mitad de Explorar mientras le queden fotos sin ver.
   if (navigator.onLine && (game || Math.random() < 0.5)) {
-    const item = pickCatalog(group, skip, game);
-    if (item) { try { return await settle(item); } catch { /* seguir con Commons */ } }
+    const failed = new Set();
+    while (failed.size < 3) {
+      const item = pickCatalog(group, new Set([...skip, ...failed]), game);
+      if (!item) break;
+      try { return await settle(item); } catch { failed.add(item.sp); }
+    }
   }
 
   if (navigator.onLine && Date.now() > apiDownUntil) {
@@ -232,7 +236,7 @@ export async function nextPhoto(group, { avoid = [], game = false } = {}) {
   const banned = new Set(avoid);
   const options = await fallbackItems((i) =>
     (group === "all" || i.group === group) && !(i.sp && banned.has(i.sp)) && (!game || i.sp));
-  for (const item of options.slice(0, 6)) {
+  for (const item of options.slice(0, 8)) {
     try { return await settle(item); } catch { /* siguiente */ }
   }
   throw new Error(options.length ? "no-load" : "no-photos");

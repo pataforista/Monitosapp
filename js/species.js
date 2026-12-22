@@ -12,7 +12,7 @@ export const GROUPS = {
 const monkey = [
   ["chimpance", "Chimpancé", "Pan troglodytes", "Fabrica herramientas: pela ramitas para pescar termitas.", /chimp|troglodytes|schimpans/i],
   ["bonobo", "Bonobo", "Pan paniscus", "En sus grupos, las hembras suelen llevar la voz cantante.", /bonobo|paniscus/i],
-  ["gorila", "Gorila", "Gorilla", "Cada noche arma un nido nuevo de hojas para dormir.", /gorill/i],
+  ["gorila", "Gorila", "Gorilla", "Cada noche arma un nido nuevo de hojas para dormir.", /gorill(?!az)|gorila/i],
   ["orangutan", "Orangután", "Pongo", "Su nombre viene del malayo y significa «persona del bosque».", /orang|pongo/i],
   ["mandril", "Mandril", "Mandrillus sphinx", "Los machos dominantes lucen los colores más intensos en la cara.", /mandril/i],
   ["babuino", "Babuino oliva", "Papio anubis", "Vive en tropas que pueden pasar de cien integrantes.", /baboon|papio|pavian/i],

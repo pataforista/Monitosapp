@@ -101,6 +101,7 @@ export function saveDaily(date, score, marks) {
 // Antes los favoritos guardaban solo el id, sin forma de verlos. Los del
 // catálogo se recuperan aquí; los de Wikimedia, con su número de página
 // (ver recoverPending en photos.js).
+export const hasOldData = () => !!(read(OLD_FAVS, null) || read(OLD_EXTRAS, null));
 export function migrateOldData(catalog) {
   const favs = read(OLD_FAVS, null);
   const extras = read(OLD_EXTRAS, null);

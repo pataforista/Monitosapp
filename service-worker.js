@@ -1,89 +1,79 @@
-const APP_CACHE = "app-shell-v3";
-const IMG_CACHE = "monkey-images-v1";
+// Sube VERSION cuando cambie la lista de archivos.
+const VERSION = "v4";
+const APP = `monitos-app-${VERSION}`;
+const VIEWED = "monitos-fotos-v1";
+const ALBUM = "monitos-album-v1";
+const MAX_VIEWED = 150;
 
-const APP_ASSETS = [
-    "./",
-    "./index.html",
-    "./styles.css",
-    "./app.js",
-    "./discovery-service.js",
-    "./monkeys.json",
-    "./manifest.webmanifest",
-    "./icons/icon-192.png",
-    "./icons/icon-512.png"
+const FILES = [
+  "./", "./index.html", "./styles.css", "./app.js", "./catalog.json", "./manifest.webmanifest",
+  "./js/species.js", "./js/store.js", "./js/photos.js", "./js/ui.js",
+  "./js/explore.js", "./js/quiz.js", "./js/memory.js", "./js/gallery.js",
+  "./fonts/vt323.woff2", "./favicon.ico", "./icons/icon-192.png", "./icons/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
-    event.waitUntil((async () => {
-        const cache = await caches.open(APP_CACHE);
-        await cache.addAll(APP_ASSETS);
-        self.skipWaiting();
-    })());
+  event.waitUntil((async () => {
+    const cache = await caches.open(APP);
+    await cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-    event.waitUntil((async () => {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((k) => {
-            if (![APP_CACHE, IMG_CACHE].includes(k)) return caches.delete(k);
-        }));
-        self.clients.claim();
-    })());
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) {
+      // Solo cachés de esta app: el dominio puede alojar otras.
+      const ours = /^(monitos-|app-shell-|monkey-images-)/.test(name);
+      if (ours && ![APP, VIEWED, ALBUM].includes(name)) await caches.delete(name);
+    }
+    await self.clients.claim();
+  })());
 });
 
-// Estrategia:
-// - app shell: cache-first
-// - imágenes: cache-first (y se cachea lo que visites)
 self.addEventListener("fetch", (event) => {
-    const req = event.request;
-    const url = new URL(req.url);
-
-    // Solo GET
-    if (req.method !== "GET") return;
-
-    // App shell: mismo origen
-    if (url.origin === location.origin) {
-        event.respondWith(cacheFirst(APP_CACHE, req));
-        return;
-    }
-
-    // No interceptar imágenes remotas: algunos navegadores aplican ORB
-    // y puede bloquear recursos de terceros cuando pasan por el SW.
-    // Dejamos que el navegador resuelva esas solicitudes directamente.
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin === location.origin) event.respondWith(appFile(event));
+  // Solo peticiones CORS: una respuesta opaca no se puede comprobar ni reutilizar bien.
+  else if (url.hostname === "upload.wikimedia.org" && request.mode === "cors" && request.destination === "image") {
+    event.respondWith(photo(event));
+  }
 });
 
-async function cacheFirst(cacheName, request) {
-    const cache = await caches.open(cacheName);
-    const cached = await cache.match(request, { ignoreVary: true });
-    if (cached) return cached;
-
-    const res = await fetch(request);
-    // Solo cachea respuestas válidas
-    if (res && (res.ok || res.type === "opaque")) {
-        cache.put(request, res.clone()).catch(() => { });
-    }
+// Archivos de la app: red primero (siempre al día) y caché si tarda o no hay red.
+async function appFile(event) {
+  const { request } = event;
+  const cache = await caches.open(APP);
+  const cached = await cache.match(request, { ignoreSearch: request.mode === "navigate" })
+    || (request.mode === "navigate" ? await cache.match("./index.html") : undefined);
+  const network = fetch(request, { cache: "no-cache" }).then(async (res) => {
+    if (res.ok) await cache.put(request, res.clone());
     return res;
+  });
+  if (!cached) return network;
+  event.waitUntil(network.catch(() => { }));
+  const slow = new Promise((resolve) => setTimeout(resolve, 2500, cached));
+  return Promise.race([network.then((res) => (res.ok ? res : cached), () => cached), slow]);
 }
 
-// Mensajes desde la app (limpiar caché de imágenes, contar, etc.)
-self.addEventListener("message", (event) => {
-    const msg = event.data;
-    if (!msg || !msg.type) return;
-
-    if (msg.type === "CLEAR_IMAGE_CACHE") {
-        event.waitUntil((async () => {
-            await caches.delete(IMG_CACHE);
-            // recrea vacío
-            await caches.open(IMG_CACHE);
-            event.source?.postMessage({ type: "IMAGE_CACHE_CLEARED" });
-        })());
-    }
-
-    if (msg.type === "COUNT_IMAGE_CACHE") {
-        event.waitUntil((async () => {
-            const cache = await caches.open(IMG_CACHE);
-            const keys = await cache.keys();
-            event.source?.postMessage({ type: "IMAGE_CACHE_COUNT", count: keys.length });
-        })());
-    }
-});
+// Fotos: caché primero; se conservan las últimas MAX_VIEWED además del álbum.
+async function photo(event) {
+  const { request } = event;
+  const saved = await (await caches.open(ALBUM)).match(request.url);
+  if (saved) return saved;
+  const cache = await caches.open(VIEWED);
+  const hit = await cache.match(request.url);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) {
+    const copy = res.clone();
+    event.waitUntil((async () => {
+      await cache.put(request.url, copy);
+      const keys = await cache.keys();
+      await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_VIEWED)).map((k) => cache.delete(k)));
+    })().catch(() => { }));
+  }
+  return res;
+}

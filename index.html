@@ -1,182 +1,144 @@
 <!doctype html>
 <html lang="es">
-
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' https://commons.wikimedia.org https://upload.wikimedia.org; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="theme-color" content="#000080" />
-  <meta name="description"
-    content="Descubre animales aleatorios de dominio público desde Wikimedia Commons. PWA offline-ready." />
+  <meta name="description" content="Descubre changos, gatos y perros, adivina quién es y juega memorama con fotos libres de Wikimedia Commons. Funciona sin conexión." />
+  <title>Monitos</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="favicon.ico" type="image/x-icon" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="preload" href="fonts/vt323.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
-  <title>Animales Aleatorios</title>
 </head>
-
 <body>
-  <!-- Toast notification -->
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <main id="window" class="window">
+    <div class="titlebar">
+      <h1><span aria-hidden="true">🐒</span> Monitos</h1>
+      <div class="winbtns">
+        <button id="btnMin" type="button" aria-label="Minimizar">_</button>
+        <button id="btnMax" class="only-wide" type="button" aria-label="Maximizar">□</button>
+        <button id="btnClose" type="button" aria-label="Cerrar ventana">✕</button>
+      </div>
+    </div>
 
-  <!-- Desktop background -->
-  <div class="desktop">
-    <main class="wrap">
+    <nav class="tabs" aria-label="Secciones">
+      <a class="tab" href="#explorar"><span aria-hidden="true">🐾</span>Explorar</a>
+      <a class="tab" href="#adivina"><span aria-hidden="true">🔎</span>Adivina</a>
+      <a class="tab" href="#memorama"><span aria-hidden="true">🃏</span>Memorama</a>
+      <a class="tab" href="#album"><span aria-hidden="true">⭐</span>Álbum</a>
+      <a class="tab" href="#buscar"><span aria-hidden="true">🔍</span>Buscar</a>
+    </nav>
 
-      <!-- Window Title Bar -->
-      <div class="titlebar" role="banner">
-        <div class="titlebar-left">
-          <span class="titlebar-icon" aria-hidden="true">🐒</span>
-          <span class="titlebar-title" id="appTitle">Changos aleatorios</span>
+    <div id="filters" class="filters">
+      <div id="animals" class="chips" role="group" aria-label="Animal"></div>
+      <label class="check" title="Muestra solo fotos CC0 o de dominio público. Al desmarcar, incluye también las Creative Commons.">
+        <input id="onlyPD" type="checkbox" /> Solo dominio público
+      </label>
+    </div>
+
+    <section id="view-explorar" aria-label="Explorar">
+      <div id="frame" class="frame">
+        <img id="photoBack" class="frame-back" crossorigin="anonymous" alt="" hidden />
+        <img id="photo" crossorigin="anonymous" alt="" draggable="false" hidden />
+        <div class="loading" aria-hidden="true">
+          <div class="dialog"><div class="dialog-title">Buscando…</div><div class="bar"><span></span></div></div>
         </div>
-        <div class="titlebar-btns" aria-label="Controles de ventana">
-          <button class="win-btn" id="btnMinimize" title="Minimizar" aria-label="Minimizar">&#x2012;</button>
-          <button class="win-btn" id="btnMaximize" title="Maximizar" aria-label="Maximizar">&#x25A1;</button>
-          <button class="win-btn win-btn-close" id="btnClose" title="Cerrar" aria-label="Cerrar">&#x2715;</button>
+        <div id="photoError" class="error" role="alert" hidden>
+          <div class="dialog">
+            <div class="dialog-title">Se escapó el animal</div>
+            <p id="errorText"></p>
+            <div class="row center">
+              <button id="btnRetry" class="btn primary" type="button">Reintentar</button>
+              <button id="btnAllowCC" class="btn" type="button" hidden>Incluir Creative Commons</button>
+              <a class="btn" href="#memorama">Jugar memorama</a>
+            </div>
+          </div>
         </div>
       </div>
+      <div class="info">
+        <div class="info-text" aria-live="polite">
+          <h2 id="photoName">Buscando un animal…</h2>
+          <p id="photoNew" class="new" hidden>★ ¡Nueva en tu colección!</p>
+          <p id="photoFact" class="fact" hidden></p>
+        </div>
+        <div class="actions">
+          <button id="btnPrev" class="btn" type="button" aria-label="Foto anterior" disabled>◀</button>
+          <button id="btnNext" class="btn primary big" type="button">Otro chango 🐒</button>
+          <button id="btnFav" class="btn" type="button" aria-pressed="false" disabled>☆ Guardar</button>
+          <button id="btnShare" class="btn" type="button" disabled>Compartir</button>
+        </div>
+        <div id="photoCredit"></div>
+      </div>
+    </section>
 
-      <header class="top">
+    <section id="view-adivina" aria-label="Adivina quién es" hidden><div id="quizBody"></div></section>
+    <section id="view-memorama" aria-label="Memorama" hidden><div id="memoryBody"></div></section>
+
+    <section id="view-album" class="padded" aria-label="Álbum" hidden>
+      <h2>Mis fotos <span id="albumCount"></span></h2>
+      <p id="albumEmpty" class="empty">Tu álbum está vacío. Toca <strong>☆ Guardar</strong> en una foto y quedará aquí, también sin conexión. <a href="#explorar">Ir a explorar</a></p>
+      <ul id="albumGrid" class="grid"></ul>
+      <h2>Colección</h2>
+      <p id="collectionText"></p>
+      <progress id="collectionBar" aria-labelledby="collectionText"></progress>
+      <div id="collection"></div>
+    </section>
+
+    <section id="view-buscar" class="padded" aria-label="Buscar" hidden>
+      <form id="searchForm" class="search" role="search">
+        <label for="searchQuery">¿Qué animal buscas?</label>
         <div class="row">
-          <div class="row-left">
-            <label class="toggle">
-              <input id="onlyCC0" type="checkbox" checked />
-              <span>Solo CC0 / Dominio público</span>
-            </label>
-            <span class="pill" id="cacheCount">Cache: 0</span>
-          </div>
-          <button id="btnToggleDiscovery" class="btn small">🔍 Descubrir</button>
+          <input id="searchQuery" type="search" enterkeyhint="search" autocomplete="off" placeholder="Ej.: orangután" />
+          <button class="btn primary" type="submit">Buscar</button>
         </div>
-        <div class="row">
-          <label class="toggle">
-            <span>Animal:</span>
-            <div class="animal-btns">
-              <button class="btn small animal-btn active" data-animal="monkey">🐒 Changos</button>
-              <button class="btn small animal-btn" data-animal="cat">🐱 Gatos</button>
-              <button class="btn small animal-btn" data-animal="dog">🐶 Perros</button>
-              <button class="btn small animal-btn" data-animal="all">Todos</button>
-            </div>
-          </label>
-        </div>
-      </header>
+      </form>
+      <div id="suggestions" class="chips" role="group" aria-label="Ideas"></div>
+      <p id="searchMsg" class="empty" role="status">Toca una idea o escribe un animal.</p>
+      <ul id="searchGrid" class="grid"></ul>
+    </section>
 
-      <!-- Main View -->
-      <section id="viewMain" class="card">
-        <div class="frame">
-          <img id="img" alt="Animal aleatorio" />
-          <div class="loading" id="loading" hidden>
-            <div class="loading-box">
-              <div class="loading-titlebar">Cargando</div>
-              <div class="loading-body">
-                <span class="loading-label">Cargando imagen…</span>
-                <div class="loading-bar"><span class="loading-fill"></span></div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <footer class="statusbar"><span id="status" role="status">Iniciando…</span><span id="collected"></span></footer>
+  </main>
 
-        <div class="meta">
-          <div class="meta-left">
-            <div class="title" id="imgTitle">—</div>
-            <div class="sub" id="imgSource">—</div>
-            <a id="imgOpenLink" class="source-link" href="#" target="_blank" rel="noopener noreferrer">Abrir enlace de
-              la
-              imagen</a>
-          </div>
-          <div class="meta-right">
-            <button id="btnNext" class="btn primary">Otro chango 🐒</button>
-            <button id="btnFav" class="btn">☆ Favorito</button>
-            <a id="btnOpenImage" class="link-btn" href="#" target="_blank" rel="noopener noreferrer">Abrir imagen</a>
-          </div>
-        </div>
-
-        <details class="details">
-          <summary>Licencia / atribución</summary>
-          <div id="licenseBox" class="license">—</div>
-        </details>
-
-        <div class="hint">
-          💡 Instala la PWA y úsala offline. Las imágenes vistas se van guardando en caché.
-        </div>
-      </section>
-
-      <!-- Discovery View (Hidden by default) -->
-      <section id="viewDiscovery" class="card" hidden>
-        <div class="discovery-head">
-          <h2>Buscador Legal (Wikimedia)</h2>
-          <div class="row">
-            <input type="text" id="searchQuery" placeholder="Ej: monkey, ape, chimpanzee..." class="input" />
-            <button id="btnSearch" class="btn primary">Buscar</button>
-          </div>
-          <div class="row discovery-category-row">
-            <button id="btnDiscoverCategory" class="btn small primary btn-full-width">Descubrir Categoría:
-              Monkeys</button>
-          </div>
-        </div>
-        <div id="discoveryResults" class="results-grid">
-          <!-- Results will appear here -->
-          <div class="empty-msg">Busca imágenes CC0 para tu catálogo.</div>
-        </div>
-        <div class="discovery-foot">
-          <button id="btnBack" class="btn">Volver al catálogo</button>
-        </div>
-      </section>
-
-      <!-- Status Bar (Win95 style) -->
-      <footer class="statusbar">
-        <div class="statusbar-panel statusbar-main">
-          <span id="status">Listo.</span>
-        </div>
-        <div class="statusbar-panel statusbar-actions">
-          <button id="btnClear" class="btn danger small">🗑 Borrar caché</button>
-        </div>
-      </footer>
-
-    </main>
+  <div class="taskbar">
+    <button id="startBtn" class="btn start" type="button" aria-expanded="false" aria-controls="startMenu"><span aria-hidden="true">⊞</span> Inicio</button>
+    <button id="taskApp" class="btn task pressed" type="button" aria-pressed="true"><span aria-hidden="true">🐒</span> Monitos</button>
+    <div class="tray"><button id="trayIcon" type="button" aria-label="Silenciar sonido">🔊</button><span id="clock"></span></div>
   </div>
 
-  <!-- Windows 95 Taskbar -->
-  <div id="taskbar" class="taskbar" role="toolbar" aria-label="Barra de tareas">
-    <button class="start-btn" id="startBtn" aria-label="Inicio">
-      <span class="start-logo" aria-hidden="true">⊞</span>
-      <span class="start-text">Inicio</span>
-    </button>
-    <div class="taskbar-divider"></div>
-    <div class="taskbar-apps">
-      <button class="taskbar-app active-app" aria-current="true">
-        <span aria-hidden="true">🐒</span>
-        <span class="taskbar-app-label">Animales</span>
-      </button>
-    </div>
-    <div class="taskbar-tray">
-      <div class="tray-clock" id="taskbarClock" aria-live="off" aria-label="Hora actual">00:00</div>
-    </div>
+  <div id="startMenu" class="startmenu" hidden>
+    <button id="menuHelp" type="button">❓ Cómo se usa</button>
+    <button id="menuInstall" type="button" hidden>📲 Instalar la app</button>
+    <button id="menuSound" type="button">🔊 Sonido: sí</button>
+    <button id="menuClear" type="button">🗑 Borrar fotos vistas <span id="cachedCount"></span></button>
+    <hr />
+    <button id="menuOff" type="button">⏻ Apagar</button>
   </div>
 
-  <!-- Start Menu (hidden by default) -->
-  <div id="startMenu" class="start-menu" hidden role="menu" aria-label="Menú Inicio">
-    <div class="start-menu-header">
-      <span class="start-menu-logo" aria-hidden="true">🐒</span>
-      <span class="start-menu-user">Animales Aleatorios</span>
-    </div>
-    <div class="start-menu-body">
-      <button class="start-menu-item" role="menuitem" onclick="window.location.reload()">🔄 Reiniciar app</button>
-      <button class="start-menu-item" role="menuitem"
-        onclick="document.getElementById('btnClear').click(); document.getElementById('startMenu').hidden = true;">🗑
-        Borrar caché</button>
-      <hr class="start-menu-sep" />
-      <button class="start-menu-item" role="menuitem" onclick="window.open('https://commons.wikimedia.org','_blank')">🌐
-        Wikimedia Commons</button>
-    </div>
-    <div class="start-menu-footer">
-      <button class="start-menu-item shutdown" role="menuitem"
-        onclick="document.getElementById('startMenu').hidden=true; showToast('¡Hasta luego! 🐒')">⏻ Cerrar
-        sesión</button>
-    </div>
-  </div>
+  <dialog id="help" class="dialog help" aria-labelledby="helpTitle">
+    <div class="dialog-title" id="helpTitle" tabindex="-1" autofocus>Cómo se usa</div>
+    <ul>
+      <li><strong>Explorar:</strong> toca «Otro» o desliza la foto. Con teclado: ◀ ▶ para moverte y G para guardar.</li>
+      <li><strong>Adivina:</strong> elige el nombre antes de que la foto se aclare. Con teclado: 1 a 4.</li>
+      <li><strong>Memorama:</strong> encuentra las parejas en pocos turnos.</li>
+      <li><strong>Álbum:</strong> tus fotos guardadas y las especies que has descubierto.</li>
+      <li><strong>Sin internet:</strong> puedes ver las fotos que ya viste o guardaste.</li>
+    </ul>
+    <p>Las fotos vienen de Wikimedia Commons; cada una muestra su autoría y licencia.</p>
+    <form method="dialog" class="row center"><button class="btn primary big">Entendido</button></form>
+  </dialog>
 
-  <script src="app.js" type="module"></script>
+  <dialog id="shutdown" class="shutdown" aria-label="Apagado">
+    <p>Ahora puede apagar su chango.</p>
+    <form method="dialog"><button>Volver a encender</button></form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <noscript>Esta app necesita JavaScript.</noscript>
+  <script type="module" src="app.js"></script>
 </body>
-
 </html>

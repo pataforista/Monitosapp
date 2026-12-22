@@ -11,7 +11,7 @@ export const CACHE_VIEWED = "monitos-fotos-v1";
 export const CACHE_ALBUM = "monitos-album-v1";
 
 // Restos que se cuelan en las categorías y no son el animal vivo.
-const NOISE = /skull|skeleton|taxiderm|stuffed|specimen|museum|drawing|illustration|engraving|painting|\bmap\b|range|stamp|statue|sculpture|logo|diagram|dissect|anatom|corpse|dead|bone|\bplate\b|poster|book|sign\b/i;
+const NOISE = /skull|jaw|mandible|bestanddeelnr|anefo|lccn|\b(1[6-8]\d\d|19[0-7]\d)\b|skelet|squelette|taxiderm|stuffed|specimen|museum|drawing|sketch|illustrat|engraving|painting|\bart\b|\bmap\b|\brange\b|stamp|statue|statuette|sculpt|figur|toy|logo|diagram|dissect|anatom|corpse|dead|\bbones?\b|\bplate\b|poster|book|\bsigns?\b|hybrid|mixed|\bmix\b|\bhands?\b|\bfoot\b|tooth|teeth|dent|enclosure|house|exhibit|cage|postcard|carte|histor|president|soldier|\barmy\b|military|\bcar\b|comic|arcade|\bpcb\b|costume|tattoo|x-?ray|\becg\b|chromosom|\bcells?\b|\bwith (a )?(man|woman|girl|boy|owner)/i;
 const PD = /\bcc0\b|public domain|dominio público|^pd\b|no restrictions/i;
 
 let catalog = [];
@@ -70,8 +70,8 @@ function toItem(page, sp = null) {
     sp: sp?.id || null,
     group: sp?.group || null,
     title: plain(meta.ObjectName?.value) || fileName,
-    url: httpsUrl(info.thumburl),
-    original: httpsUrl(info.url),
+    url: httpsUrl(info.thumburl).split("?")[0], // sin parámetros de rastreo
+    original: httpsUrl(info.url).split("?")[0],
     page: httpsUrl(info.descriptionurl),
     author: plain(meta.Artist?.value).slice(0, 120),
     license: plain(meta.LicenseShortName?.value),
@@ -94,8 +94,11 @@ async function searchFiles(search, limit, sp, extra = {}) {
 }
 
 async function fetchSpecies(sp) {
-  const items = await searchFiles(`filemime:image/jpeg deepcat:"${sp.cat}"`, 20, sp, { gsrsort: "random" });
-  return items.filter((i) => !NOISE.test(`${i.title} ${decodeURIComponent(i.page)}`));
+  const items = await searchFiles(`filemime:image/jpeg deepcat:"${sp.cat}"`, 50, sp, { gsrsort: "random" });
+  return items.filter((i) => {
+    const file = decodeURIComponent(i.page.split("/").pop()).replace(/_/g, " ");
+    return sp.words.test(file) && !NOISE.test(`${file} ${i.title}`);
+  });
 }
 
 /** Búsqueda libre. Si el texto es una especie conocida, usa su categoría. */
@@ -172,6 +175,15 @@ function pickSpecies(group, avoid) {
   return shuffle(list)[0] || null;
 }
 
+/** Foto del catálogo aún no vista, repartiendo por especie y no por cantidad. */
+function pickCatalog(group, avoid, needSpecies) {
+  const items = catalog.filter((i) => allowed(i) && !shown.has(i.id) && !avoid.has(i.sp)
+    && (i.sp || !needSpecies) && (group === "all" || i.group === group));
+  const real = group === "all" ? shuffle([...new Set(items.map((i) => i.group))])[0] : group;
+  const sp = shuffle([...new Set(items.filter((i) => i.group === real).map((i) => i.sp))])[0];
+  return shuffle(items.filter((i) => i.sp === sp))[0] || null;
+}
+
 async function takeLive(sp) {
   const key = `${sp.id}|${store.getSetting("onlyPD")}`;
   if (!stock.has(key)) stock.set(key, fetchSpecies(sp));
@@ -187,15 +199,23 @@ async function takeLive(sp) {
 /**
  * Devuelve { item, img } con la foto ya descargada.
  * @param {string} group  monkey | cat | dog | all
- * @param {object} opts   avoid: especies a evitar · needSpecies: exige especie conocida
+ * @param {object} opts   avoid: especies a evitar · game: exige especie conocida
+ *                        y usa primero el catálogo, para no saturar la API
  */
-export async function nextPhoto(group, { avoid = [], needSpecies = false } = {}) {
+export async function nextPhoto(group, { avoid = [], game = false } = {}) {
   const skip = new Set(avoid);
   const settle = async (item) => {
     const img = await preload(item.url);
     shown.add(item.id);
     return { item, img };
   };
+
+  // Commons limita las peticiones seguidas: el catálogo cubre los juegos
+  // y la mitad de Explorar mientras le queden fotos sin ver.
+  if (navigator.onLine && (game || Math.random() < 0.5)) {
+    const item = pickCatalog(group, skip, game);
+    if (item) { try { return await settle(item); } catch { /* seguir con Commons */ } }
+  }
 
   if (navigator.onLine && Date.now() > apiDownUntil) {
     for (let tries = 0; tries < 6; tries++) {
@@ -215,7 +235,7 @@ export async function nextPhoto(group, { avoid = [], needSpecies = false } = {})
 
   const banned = new Set(avoid);
   const options = await fallbackItems((i) =>
-    (group === "all" || i.group === group) && !(i.sp && banned.has(i.sp)) && (!needSpecies || i.sp));
+    (group === "all" || i.group === group) && !(i.sp && banned.has(i.sp)) && (!game || i.sp));
   for (const item of options.slice(0, 6)) {
     try { return await settle(item); } catch { /* siguiente */ }
   }

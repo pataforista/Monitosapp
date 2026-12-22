@@ -43,7 +43,7 @@ function start() {
 }
 
 function queueNext(g) {
-  g.upcoming = photos.nextPhoto(g.group, { avoid: g.used, needSpecies: true });
+  g.upcoming = photos.nextPhoto(g.group, { avoid: g.used, game: true });
   g.upcoming.catch(() => { });
 }
 

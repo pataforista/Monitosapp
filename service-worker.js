@@ -4,6 +4,7 @@ const APP = `monitos-app-${VERSION}`;
 const VIEWED = "monitos-fotos-v1";
 const ALBUM = "monitos-album-v1";
 const MAX_VIEWED = 150;
+const PHOTO_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
 
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./catalog.json", "./manifest.webmanifest",
@@ -37,7 +38,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin === location.origin) event.respondWith(appFile(event));
   // Solo peticiones CORS: una respuesta opaca no se puede comprobar ni reutilizar bien.
-  else if (url.hostname === "upload.wikimedia.org" && request.mode === "cors" && request.destination === "image") {
+  else if (PHOTO_HOSTS.includes(url.hostname) && request.mode === "cors" && request.destination === "image") {
     event.respondWith(photo(event));
   }
 });

@@ -41,7 +41,7 @@ async function gather(pairs) {
   const worker = async () => {
     while (!failed && found.length < pairs && Date.now() < deadline) {
       try {
-        const { item } = await photos.nextPhoto(group, { avoid: [...taken], needSpecies: true });
+        const { item } = await photos.nextPhoto(group, { avoid: [...taken], game: true });
         if (taken.has(item.sp)) continue;
         taken.add(item.sp);
         found.push({ key: item.sp, name: getSpecies(item.sp).name, item });

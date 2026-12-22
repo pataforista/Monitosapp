@@ -8,21 +8,25 @@ import * as reminder from "./js/reminder.js";
 import * as gallery from "./js/gallery.js";
 import { $, canInstall, el, install, sound, status, toast } from "./js/ui.js";
 
-const VIEWS = ["explorar", "adivina", "memorama", "album", "buscar"];
+const VIEWS = ["explorar", "jugar", "album", "buscar"];
+// Direcciones de versiones anteriores (enlaces compartidos, calendario, avisos).
+const ALIAS = { adivina: "jugar", memorama: "jugar" };
 let view = "";
 
 // ── Pestañas (la dirección cambia, así que «atrás» funciona) ──
 function route() {
-  const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "explorar";
+  const hash = location.hash.slice(1);
+  const asked = ALIAS[hash] || hash;
+  const name = VIEWS.includes(asked) ? asked : "explorar";
   if (name === view) return;
-  if (view === "adivina" && quiz.active()) quiz.renderStart();
-  if (view === "memorama" && memory.active()) memory.renderStart();
+  if (view === "jugar") closeGames();
   view = name;
   setMinimized(false);
   for (const v of VIEWS) {
     $(`view-${v}`).hidden = v !== name;
     const tab = document.querySelector(`.tab[href="#${v}"]`);
-    if (v === name) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
+    if (!tab) continue; // Buscar vive dentro de Explorar
+    if (v === (name === "buscar" ? "explorar" : name)) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
   }
   renderFilters();
   scrollTo(0, 0);
@@ -32,11 +36,16 @@ function route() {
   if (name !== "explorar") status("Listo.");
 }
 
+/** Vuelve a la lista de juegos. */
+function closeGames() { quiz.renderStart(); memory.renderStart(); }
+
 // ── Filtros compartidos ──
 function renderFilters() {
-  const playing = (view === "adivina" && quiz.active()) || (view === "memorama" && memory.active());
-  $("filters").hidden = playing || view === "album";
-  $("animals").hidden = view === "buscar";
+  $("hub").hidden = !!($("quizBody").childElementCount || $("memoryBody").childElementCount);
+  $("filters").hidden = view === "jugar" || view === "album";
+  $(view === "jugar" ? "playSlot" : "exploreSlot").append($("animals"));
+  $("animals").hidden = $("goSearch").hidden = view === "buscar";
+  $("goBack").hidden = view !== "buscar";
   $("pdCheck").hidden = view !== "buscar";
   renderDaily();
   for (const b of $("animals").querySelectorAll("button")) {
@@ -159,7 +168,7 @@ function setupKeys() {
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.target.matches("input, textarea") || document.querySelector("dialog[open]") || !$("startMenu").hidden || $("window").hidden) return;
-    const handled = view === "explorar" ? explore.onKey(e) : view === "adivina" ? quiz.onKey(e) : false;
+    const handled = view === "explorar" ? explore.onKey(e) : view === "jugar" ? quiz.onKey(e) : false;
     if (handled) e.preventDefault();
   });
 }
@@ -170,17 +179,17 @@ async function init() {
   }
 
   $("animals").append(...Object.entries(GROUPS).map(([id, g]) =>
-    el("button", { class: "btn chip", type: "button", "data-animal": id, onclick: () => setAnimal(id) }, `${g.emoji} ${g.label}`)));
+    el("button", { class: "btn chip", type: "button", "data-animal": id, onclick: () => setAnimal(id) }, el("span", { "aria-hidden": "true" }, g.emoji), g.label)));
   $("onlyPD").addEventListener("change", (e) => setOnlyPD(e.target.checked));
   document.addEventListener("click", (e) => { if (e.target.closest(".btn:not(.option), .tab")) sound("click"); });
 
   const collected = renderCollected;
-  const playing = renderFilters;
   explore.init({ toggleAlbum, collected, allowAll: () => setOnlyPD(false) });
-  quiz.init({ collected, playing, remind: reminder.open, dailyDone: () => reminder.sync(true) });
-  memory.init({ collected, playing });
+  quiz.init({ collected, layout: renderFilters, remind: reminder.open, dailyDone: () => reminder.sync(true) });
+  memory.init({ collected, layout: renderFilters });
+  document.querySelector('.tab[href="#jugar"]').addEventListener("click", () => { if (view === "jugar") closeGames(); });
   gallery.init({ toggleAlbum, open: (item) => { explore.show(item); location.hash = "explorar"; } });
-  $("dailyPlay").addEventListener("click", () => { location.hash = "adivina"; route(); quiz.startDaily(); });
+  $("dailyPlay").addEventListener("click", () => { location.hash = "jugar"; route(); quiz.startDaily(); });
   setupDesktop();
   setupKeys();
   renderCollected();

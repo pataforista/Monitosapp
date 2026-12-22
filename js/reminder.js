@@ -65,7 +65,7 @@ async function render() {
   const h = $("remindHour").value;
   $("remindGoogle").href = "https://calendar.google.com/calendar/render?" + new URLSearchParams({
     action: "TEMPLATE", text: "🐒 Reto del día en Monitos", dates: `${day}T${h}0000/${day}T${h}0500`,
-    recur: "RRULE:FREQ=DAILY", details: `${location.origin}${location.pathname}#adivina`
+    recur: "RRULE:FREQ=DAILY", details: `${location.origin}${location.pathname}#jugar`
   });
 }
 

@@ -1,5 +1,5 @@
 // Sube VERSION cuando cambie la lista de archivos.
-const VERSION = "v7";
+const VERSION = "v8";
 const APP = `monitos-app-${VERSION}`;
 const VIEWED = "monitos-fotos-v1";
 const ALBUM = "monitos-album-v1";

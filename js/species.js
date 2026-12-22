@@ -65,7 +65,7 @@ const dog = [
   ["dalmata", "Dálmata", "Dalmatian", "Nace completamente blanco: las manchas aparecen después.", /dalmat/i],
   ["caniche", "Caniche", "Poodles", "Su corte famoso empezó como ayuda para nadar mejor.", /poodle|caniche|pudel/i],
   ["shiba", "Shiba inu", "Shiba Inu", "Es una raza japonesa y la cara del meme «doge».", /shiba/i],
-  ["xolo", "Xoloitzcuintle", "Xoloitzquintle", "Los mexicas creían que guiaba a las almas al inframundo.", /xolo|hairless/i],
+  ["xolo", "Xoloitzcuintle", "Xoloitzquintle", "Los mexicas creían que guiaba a las almas al inframundo.", /xolo|mexican hairless/i],
   ["pastor-aleman", "Pastor alemán", "German Shepherd Dog", "Es de los perros más usados en búsqueda y rescate.", /shepherd|sch(ä|ae)ferhund|\bgsd\b|alsatian/i],
   ["san-bernardo", "San Bernardo", "St. Bernard dog", "Rescataba viajeros en los Alpes. El barrilito es leyenda.", /bernard|bernhard/i]
 ];

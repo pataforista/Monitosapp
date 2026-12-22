@@ -8,6 +8,15 @@
   <meta name="theme-color" content="#000080" />
   <meta name="description" content="Descubre changos, gatos y perros, adivina quién es y juega memorama con fotos libres de Wikimedia Commons. Funciona sin conexión." />
   <title>Monitos</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Monitos: ¿quién es?" />
+  <meta property="og:description" content="Cinco fotos pixeladas al día. Adivina el animal antes de que se aclaren." />
+  <meta property="og:url" content="https://pataforista.github.io/Monitosapp/" />
+  <meta property="og:image" content="https://pataforista.github.io/Monitosapp/icons/compartir.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="es_MX" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -27,7 +36,7 @@
 
     <nav class="tabs" aria-label="Secciones">
       <a class="tab" href="#explorar"><span aria-hidden="true">🐾</span>Explorar</a>
-      <a class="tab" href="#adivina"><span aria-hidden="true">🔎</span>Adivina</a>
+      <a class="tab" href="#adivina"><span aria-hidden="true">🔎</span>Adivina<span id="dailyDot" class="dot" hidden><span class="sr-only">, reto de hoy pendiente</span></span></a>
       <a class="tab" href="#memorama"><span aria-hidden="true">🃏</span>Memorama</a>
       <a class="tab" href="#album"><span aria-hidden="true">⭐</span>Álbum</a>
       <a class="tab" href="#buscar"><span aria-hidden="true">🔍</span>Buscar</a>
@@ -35,12 +44,16 @@
 
     <div id="filters" class="filters">
       <div id="animals" class="chips" role="group" aria-label="Animal"></div>
-      <label class="check" title="Muestra solo fotos CC0 o de dominio público. Al desmarcar, incluye también las Creative Commons.">
+      <label id="pdCheck" class="check" title="Muestra solo fotos CC0 o de dominio público. Al desmarcar, incluye también las Creative Commons.">
         <input id="onlyPD" type="checkbox" /> Solo dominio público
       </label>
     </div>
 
     <section id="view-explorar" aria-label="Explorar">
+      <div id="dailyBanner" class="daily" hidden>
+        <span><span aria-hidden="true">📅</span> <strong>Reto de hoy:</strong> 5 fotos<span id="dailyDays"></span></span>
+        <button id="dailyPlay" class="btn small" type="button">Jugar</button>
+      </div>
       <div id="frame" class="frame">
         <img id="photoBack" class="frame-back" crossorigin="anonymous" alt="" hidden />
         <img id="photo" crossorigin="anonymous" alt="" draggable="false" hidden />
@@ -114,6 +127,7 @@
     <button id="menuHelp" type="button">❓ Cómo se usa</button>
     <button id="menuInstall" type="button" hidden>📲 Instalar la app</button>
     <button id="menuSound" type="button">🔊 Sonido: sí</button>
+    <button id="menuPD" type="button"></button>
     <button id="menuClear" type="button">🗑 Borrar fotos vistas <span id="cachedCount"></span></button>
     <hr />
     <button id="menuOff" type="button">⏻ Apagar</button>
@@ -123,7 +137,7 @@
     <div class="dialog-title" id="helpTitle" tabindex="-1" autofocus>Cómo se usa</div>
     <ul>
       <li><strong>Explorar:</strong> toca «Otro» o desliza la foto. Con teclado: ◀ ▶ para moverte y G para guardar.</li>
-      <li><strong>Adivina:</strong> elige el nombre antes de que la foto se aclare. Con teclado: 1 a 4.</li>
+      <li><strong>Adivina:</strong> elige el nombre antes de que la foto se aclare. El reto del día es igual para todos y se puede compartir. Con teclado: 1 a 4.</li>
       <li><strong>Memorama:</strong> encuentra las parejas en pocos turnos.</li>
       <li><strong>Álbum:</strong> tus fotos guardadas y las especies que has descubierto.</li>
       <li><strong>Sin internet:</strong> puedes ver las fotos que ya viste o guardaste.</li>

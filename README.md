@@ -4,6 +4,7 @@ App web instalable (PWA), estilo Windows 95, para descubrir changos, gatos y per
 
 - **Explorar:** fotos al azar con nombre y dato curioso.
 - **Adivina:** la foto empieza pixelada; antes aciertas, más puntos.
+- **Reto del día:** cinco fotos de dominio público, iguales para todos según la fecha (`dailyPlan` en `js/photos.js`).
 - **Memorama:** tres niveles; sin internet usa dibujos.
 - **Álbum:** fotos guardadas y colección de especies.
 - **Buscar:** búsqueda libre en Commons.

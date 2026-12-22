@@ -80,6 +80,23 @@ export function saveRecord(name, value, lower = false) {
   return true;
 }
 
+// ── Reto del día ──
+const DAILY = "monitos_daily_v1";
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const today = () => dayKey(new Date());
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); };
+export const getDaily = () => read(DAILY, null);
+export const dailyDone = () => getDaily()?.date === today();
+/** Días seguidos, o 0 si la racha ya se cortó. */
+export const dailyDays = () => {
+  const d = getDaily();
+  return d && (d.date === today() || d.date === yesterday()) ? d.days : 0;
+};
+export function saveDaily(date, score, marks) {
+  if (getDaily()?.date === date) return;
+  write(DAILY, { date, score, marks, days: dailyDays() + 1 });
+}
+
 // ── Migración desde la versión anterior ──
 // Antes los favoritos guardaban solo el id, sin forma de verlos. Los del
 // catálogo se recuperan aquí; los de Wikimedia, con su número de página

@@ -2,7 +2,7 @@
 import { getSpecies, speciesOf } from "./species.js";
 import * as store from "./store.js";
 import * as photos from "./photos.js";
-import { $, el, credit, party, sound, status } from "./ui.js";
+import { $, canInstall, credit, el, install, party, shareText, sound, status } from "./ui.js";
 
 const ROUNDS = 8;
 const STEPS = [{ px: 9, pts: 100 }, { px: 14, pts: 85 }, { px: 22, pts: 70 }, { px: 36, pts: 55 }, { px: 64, pts: 40 }, { px: 0, pts: 25 }];
@@ -18,15 +18,44 @@ export const active = () => !!game;
 const screen = (...nodes) => $("quizBody").replaceChildren(...nodes);
 const recordKey = () => `quiz-${store.getSetting("animal")}`;
 
+const shortDate = () => new Date().toLocaleDateString("es-MX", { day: "numeric", month: "long" });
+const appUrl = () => `${location.origin}${location.pathname}#adivina`;
+export const dailyReady = () => !!photos.dailyPlan(store.today());
+
 export function renderStart() {
   stop();
   const best = store.getRecord(recordKey());
   screen(el("div", { class: "panel" },
     el("div", { class: "big-emoji", "aria-hidden": "true" }, "🔎"),
     el("h2", {}, "¿Quién es?"),
-    el("p", {}, `La foto empieza pixelada y se va aclarando. Entre más rápido aciertes, más puntos. Son ${ROUNDS} fotos.`),
-    el("p", { class: "record" }, best === null ? "Aún no tienes récord aquí." : `Tu récord: ${best} puntos`),
-    el("button", { class: "btn primary big", type: "button", id: "quizStart", onclick: start }, "Jugar")));
+    el("p", {}, "La foto empieza pixelada y se va aclarando. Entre más rápido aciertes, más puntos."),
+    ...(dailyReady() ? dailyCard() : []),
+    el("button", { class: `btn big${dailyReady() && !store.dailyDone() ? "" : " primary"}`, type: "button", id: "quizStart", onclick: start }, `Partida libre: ${ROUNDS} fotos`),
+    el("p", { class: "record" }, best === null ? "Aún no tienes récord aquí." : `Tu récord: ${best} puntos`)));
+}
+
+function dailyCard() {
+  if (store.dailyDone()) return [...dailyResult(), el("hr", { class: "sep" })];
+  const days = store.dailyDays();
+  return [
+    el("button", { class: "btn primary big", type: "button", id: "quizDaily", onclick: startDaily }, `📅 Reto del ${shortDate()}`),
+    el("p", {}, `Cinco fotos, las mismas para todos.${days ? ` Llevas ${days} ${days === 1 ? "día" : "días seguidos"}.` : ""}`)
+  ];
+}
+
+function dailyResult() {
+  const { score, marks, days } = store.getDaily();
+  const hits = [...marks].filter((m) => m !== "❌").length;
+  return [
+    el("p", {}, `Tu reto del ${shortDate()}`),
+    el("p", { class: "marks", role: "img", "aria-label": `${hits} aciertos de ${[...marks].length}` }, marks),
+    el("p", {}, `${score} puntos${days > 1 ? ` · 🔥 ${days} días seguidos` : ""}. Mañana hay otro.`),
+    el("button", {
+      class: "btn primary big", type: "button",
+      onclick: () => shareText(`Monitos 🐒 reto del ${shortDate()}\n${marks} ${score} puntos\n¿Me ganas?`, appUrl())
+    }, "Retar a alguien"),
+    canInstall() ? el("button", { class: "btn", type: "button", onclick: install }, "📲 Tenerla en mi pantalla de inicio") : null
+  ];
 }
 
 function stop() {
@@ -35,14 +64,33 @@ function stop() {
   hooks.playing?.(false);
 }
 
-function start() {
-  game = { round: 0, score: 0, hits: 0, streak: 0, used: [], group: store.getSetting("animal") };
+export function startDaily() {
+  const plan = photos.dailyPlan(store.today());
+  if (!plan || store.dailyDone()) return renderStart();
+  begin({ total: plan.length, daily: plan, date: store.today(), marks: "" });
+}
+const start = () => begin({ total: ROUNDS });
+
+function begin(kind) {
+  game = { ...kind, round: 0, score: 0, hits: 0, streak: 0, used: [], group: store.getSetting("animal") };
   hooks.playing(true);
   queueNext(game);
   round();
 }
 
+async function loadDaily({ photos: list }) {
+  for (const item of list.slice(0, 4)) {
+    try { return await photos.loadItem(item); } catch { /* la siguiente de la misma especie */ }
+  }
+  throw new Error("no-load");
+}
+
 function queueNext(g) {
+  if (g.daily) {
+    g.upcoming = loadDaily(g.daily[g.round]);
+    g.upcoming.catch(() => { });
+    return;
+  }
   g.upcoming = photos.nextPhoto(g.group, { avoid: g.used, game: true });
   g.upcoming.catch(() => { });
 }
@@ -55,13 +103,13 @@ async function round() {
   try { photo = await g.upcoming; }
   catch {
     if (game !== g) return;
-    if (g.round > 0) return finish(true);
+    if (g.round > 0 && !g.daily) return finish(true);
     stop();
     sound("bad");
     return screen(el("div", { class: "panel" },
       el("h2", {}, "No hay fotos para jugar"),
       el("p", {}, navigator.onLine ? "Wikimedia no respondió. Prueba otra vez en unos segundos." : "Este juego necesita internet o fotos guardadas. El memorama sí funciona sin conexión."),
-      el("button", { class: "btn primary big", type: "button", onclick: () => { photos.retryNow(); start(); } }, "Reintentar")));
+      el("button", { class: "btn primary big", type: "button", onclick: () => { photos.retryNow(); if (g.daily) startDaily(); else start(); } }, "Reintentar")));
   }
   if (game !== g) return;
 
@@ -72,10 +120,10 @@ async function round() {
   g.answer = answer;
   g.step = 0;
   g.done = false;
-  if (g.round < ROUNDS) queueNext(g);
+  if (g.round < g.total) queueNext(g);
 
   const wrong = photos.shuffle(speciesOf(answer.group).filter((s) => s.id !== answer.id)).slice(0, 3);
-  g.options = photos.shuffle([answer, ...wrong]);
+  g.options = g.daily ? g.daily[g.round - 1].options : photos.shuffle([answer, ...wrong]);
 
   const ratio = photo.img.naturalWidth / photo.img.naturalHeight;
   const canvas = el("canvas", { id: "quizCanvas", role: "img", "aria-label": "Foto misteriosa pixelada" });
@@ -84,7 +132,7 @@ async function round() {
 
   screen(
     el("div", { class: "scorebar" },
-      el("span", {}, `Foto ${g.round}/${ROUNDS}`),
+      el("span", {}, `${g.daily ? "📅 " : "Foto "}${g.round}/${g.total}`),
       el("span", { id: "quizPts" }),
       el("span", { id: "quizScore" }, scoreText(g)),
       el("button", { class: "btn small", type: "button", onclick: renderStart }, "Salir")),
@@ -154,6 +202,7 @@ function choose(i) {
     won = STEPS[g.step].pts + Math.min(g.streak - 1, 5) * 10;
     g.score += won;
   } else g.streak = 0;
+  if (g.daily) g.marks += !ok ? "❌" : g.step < 2 ? "🟩" : g.step < 4 ? "🟨" : "🟧";
   sound(ok ? "good" : "bad");
   draw(true);
   $("quizScore").textContent = scoreText(g);
@@ -166,7 +215,7 @@ function choose(i) {
   });
   store.addRecent(g.photo.item);
   if (store.markSeen(g.answer.id)) hooks.collected();
-  const last = g.round >= ROUNDS;
+  const last = g.round >= g.total;
   const go = el("button", { class: "btn primary big", type: "button", onclick: () => (last ? finish() : round()) }, last ? "Ver resultado" : "Siguiente");
   $("quizResult").replaceChildren(
     el("p", { class: "verdict" }, ok ? `¡Sí! Es ${g.answer.name}.` : `Era ${g.answer.name}.`),
@@ -177,7 +226,15 @@ function choose(i) {
 
 function finish(cut = false) {
   const g = game;
-  const total = cut ? g.used.length : ROUNDS;
+  const total = cut ? g.used.length : g.total;
+  if (g.daily) {
+    store.saveDaily(g.date, g.score, g.marks);
+    stop();
+    status("Listo.");
+    if (g.hits >= 3) { party(); sound("win"); }
+    renderStart();
+    return $("quizBody").querySelector("button").focus({ preventScroll: true });
+  }
   const isRecord = g.score > 0 && store.saveRecord(recordKey(), g.score);
   const good = g.hits / total;
   const title = good === 1 ? "¡Perfecto! Primatólogo honorario" : good >= 0.7 ? "¡Qué buen ojo!" : good >= 0.4 ? "¡Nada mal!" : "La selva es difícil";
@@ -190,7 +247,9 @@ function finish(cut = false) {
     el("p", { class: "final" }, `${g.score} puntos`),
     el("p", {}, `Acertaste ${g.hits} de ${total}.${isRecord ? " ¡Nuevo récord!" : ` Tu récord: ${store.getRecord(recordKey()) ?? 0}.`}`),
     cut ? el("p", {}, "La partida terminó antes porque se acabaron las fotos disponibles.") : null,
-    el("button", { class: "btn primary big", type: "button", onclick: start }, "Jugar otra vez")));
+    el("div", { class: "row center" },
+      el("button", { class: "btn primary big", type: "button", onclick: start }, "Jugar otra vez"),
+      el("button", { class: "btn big", type: "button", onclick: () => shareText(`Hice ${g.score} puntos en Monitos 🐒 (${g.hits} de ${total}). ¿Me ganas?`, appUrl()) }, "Compartir"))));
   $("quizBody").querySelector("button").focus({ preventScroll: true });
 }
 

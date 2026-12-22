@@ -204,11 +204,7 @@ async function takeLive(sp) {
  */
 export async function nextPhoto(group, { avoid = [], game = false } = {}) {
   const skip = new Set(avoid);
-  const settle = async (item) => {
-    const img = await preload(item.url);
-    shown.add(item.id);
-    return { item, img };
-  };
+  const settle = loadItem;
 
   // Commons limita las peticiones seguidas: el catálogo cubre los juegos
   // y la mitad de Explorar mientras le queden fotos sin ver.
@@ -240,6 +236,42 @@ export async function nextPhoto(group, { avoid = [], game = false } = {}) {
     try { return await settle(item); } catch { /* siguiente */ }
   }
   throw new Error(options.length ? "no-load" : "no-photos");
+}
+/** Descarga una foto concreta y devuelve { item, img }. */
+export async function loadItem(item) {
+  const img = await preload(item.url);
+  shown.add(item.id);
+  return { item, img };
+}
+
+/**
+ * Reto del día: las mismas fotos y opciones para todo el mundo. Sale del
+ * catálogo y siempre de dominio público, sin depender de los ajustes.
+ * @param {string} date AAAA-MM-DD
+ */
+export function dailyPlan(date) {
+  const items = catalog.filter((i) => i.sp && isPD(i)).sort((a, b) => (a.id < b.id ? -1 : 1));
+  let seed = 2166136261;
+  for (const ch of `monitos-${date}`) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
+  const random = () => { // mulberry32
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const mix = (list) => list.map((v) => [random(), v]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
+  const plan = [];
+  for (const [group, count] of [["monkey", 3], ["cat", 1], ["dog", 1]]) {
+    const species = mix(speciesOf(group).filter((s) => items.some((i) => i.sp === s.id)));
+    if (species.length < count) return null;
+    for (const s of species.slice(0, count)) {
+      plan.push({
+        photos: mix(items.filter((i) => i.sp === s.id)), // la primera que cargue
+        options: mix([s, ...mix(speciesOf(group).filter((o) => o.id !== s.id)).slice(0, 3)])
+      });
+    }
+  }
+  return mix(plan);
 }
 export const retryNow = () => { apiDownUntil = 0; };
 

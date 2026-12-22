@@ -103,6 +103,11 @@ button { touch-action: manipulation; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--navy); }
 
+.daily { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 8px 8px; padding: 3px 4px 3px 10px; background: #ffffe1; border: 1px solid var(--ink); }
+.dot { display: inline-block; width: 12px; height: 12px; background: #d40000; border: 1px solid var(--white); border-radius: 50%; }
+.marks { font-size: 34px; letter-spacing: 3px; line-height: 1.1; }
+.sep { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--shade); border-bottom: 1px solid var(--white); }
+
 /* Botones */
 .btn {
   display: inline-flex;
@@ -310,6 +315,9 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
   .winbtns button { width: 40px; height: 32px; }
   .tabs { padding: 4px 2px 0; }
   .tab { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 0; padding: 5px 0 3px; font-size: 18px; line-height: 1.1; }
+  .tab { position: relative; }
+  .dot { position: absolute; top: 5px; right: calc(50% - 24px); }
+  .daily { margin: 0 6px 6px; }
   .filters { padding: 6px; gap: 2px 8px; }
   #animals { flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .chip { padding: 2px; font-size: 18px; gap: 2px; }

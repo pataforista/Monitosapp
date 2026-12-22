@@ -44,6 +44,28 @@ export function credit(item) {
     item.page ? link(item.page, "Wikimedia Commons") : null);
 }
 
+// ── Compartir ──
+export async function shareText(text, url) {
+  try {
+    if (navigator.share) await navigator.share({ text, url });
+    else { await navigator.clipboard.writeText(`${text}\n${url}`); toast("Copiado. Pégalo donde quieras."); }
+  } catch (err) {
+    if (err.name !== "AbortError") toast("No se pudo compartir en este navegador.");
+  }
+}
+
+// ── Instalar ──
+let installEvent = null;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
+addEventListener("appinstalled", () => { installEvent = null; });
+export const canInstall = () => !installed() && (!!installEvent || isIOS);
+export function install() {
+  if (installEvent) { installEvent.prompt(); installEvent = null; }
+  else toast("Toca Compartir en el navegador y luego «Agregar a inicio».", { label: "Entendido", run() { } });
+}
+
 // ── Sonidos retro ──
 let ctx;
 const TUNES = {

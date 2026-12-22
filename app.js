@@ -5,7 +5,7 @@ import * as explore from "./js/explore.js";
 import * as quiz from "./js/quiz.js";
 import * as memory from "./js/memory.js";
 import * as gallery from "./js/gallery.js";
-import { $, el, sound, status, toast } from "./js/ui.js";
+import { $, canInstall, el, install, sound, status, toast } from "./js/ui.js";
 
 const VIEWS = ["explorar", "adivina", "memorama", "album", "buscar"];
 let view = "";
@@ -36,10 +36,21 @@ function renderFilters() {
   const playing = (view === "adivina" && quiz.active()) || (view === "memorama" && memory.active());
   $("filters").hidden = playing || view === "album";
   $("animals").hidden = view === "buscar";
+  $("pdCheck").hidden = view !== "buscar";
+  renderDaily();
   for (const b of $("animals").querySelectorAll("button")) {
     b.setAttribute("aria-pressed", String(b.dataset.animal === store.getSetting("animal")));
   }
   $("onlyPD").checked = store.getSetting("onlyPD");
+}
+
+/** Invita al reto mientras no se haya jugado hoy. */
+function renderDaily() {
+  const open = quiz.dailyReady() && !store.dailyDone();
+  $("dailyBanner").hidden = !open || view !== "explorar";
+  $("dailyDot").hidden = !open;
+  const days = store.dailyDays();
+  $("dailyDays").textContent = days > 1 ? ` · 🔥 ${days} días` : "";
 }
 
 function setAnimal(animal) {
@@ -100,6 +111,8 @@ function setupDesktop() {
     start.setAttribute("aria-expanded", String(open));
     if (!open) return;
     renderSound();
+    $("menuInstall").hidden = !canInstall();
+    $("menuPD").textContent = store.getSetting("onlyPD") ? "☑ Solo dominio público" : "☐ Solo dominio público";
     menu.querySelector("button:not([hidden])").focus();
     $("cachedCount").textContent = `(${await photos.countCached()})`;
   };
@@ -131,10 +144,12 @@ function setupDesktop() {
   item("menuOff", () => $("shutdown").showModal());
   $("shutdown").addEventListener("click", () => $("shutdown").close());
 
-  let installEvent = null;
-  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; $("menuInstall").hidden = false; });
-  addEventListener("appinstalled", () => { $("menuInstall").hidden = true; });
-  item("menuInstall", () => { installEvent?.prompt(); installEvent = null; $("menuInstall").hidden = true; });
+  item("menuInstall", install);
+  item("menuPD", () => {
+    const only = !store.getSetting("onlyPD");
+    setOnlyPD(only);
+    toast(only ? "Solo fotos de dominio público." : "También fotos Creative Commons, con su crédito.");
+  });
 }
 
 function setupKeys() {
@@ -162,6 +177,7 @@ async function init() {
   quiz.init({ collected, playing });
   memory.init({ collected, playing });
   gallery.init({ toggleAlbum, open: (item) => { explore.show(item); location.hash = "explorar"; } });
+  $("dailyPlay").addEventListener("click", () => { location.hash = "adivina"; route(); quiz.startDaily(); });
   setupDesktop();
   setupKeys();
   renderCollected();
@@ -169,6 +185,8 @@ async function init() {
   try { store.migrateOldData(await photos.loadCatalog()); }
   catch (err) { console.warn(err); }
 
+  quiz.renderStart();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderDaily(); }); // pudo cambiar el día
   addEventListener("hashchange", route);
   addEventListener("online", () => { photos.retryNow(); status("De vuelta en línea."); });
   addEventListener("offline", () => status("Sin conexión: usando fotos guardadas."));

@@ -54,6 +54,7 @@ function dailyResult() {
       class: "btn primary big", type: "button",
       onclick: () => shareText(`Monitos 🐒 reto del ${shortDate()}\n${marks} ${score} puntos\n¿Me ganas?`, appUrl())
     }, "Retar a alguien"),
+    store.getSetting("reminder") ? null : el("button", { class: "btn", type: "button", onclick: () => hooks.remind() }, "🔔 Recordármelo mañana"),
     canInstall() ? el("button", { class: "btn", type: "button", onclick: install }, "📲 Tenerla en mi pantalla de inicio") : null
   ];
 }
@@ -229,6 +230,7 @@ function finish(cut = false) {
   const total = cut ? g.used.length : g.total;
   if (g.daily) {
     store.saveDaily(g.date, g.score, g.marks);
+    hooks.dailyDone();
     stop();
     status("Listo.");
     if (g.hits >= 3) { party(); sound("win"); }

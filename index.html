@@ -125,6 +125,7 @@
 
   <div id="startMenu" class="startmenu" hidden>
     <button id="menuHelp" type="button">❓ Cómo se usa</button>
+    <button id="menuRemind" type="button">🔔 Recordatorio diario</button>
     <button id="menuInstall" type="button" hidden>📲 Instalar la app</button>
     <button id="menuSound" type="button">🔊 Sonido: sí</button>
     <button id="menuPD" type="button"></button>
@@ -144,6 +145,22 @@
     </ul>
     <p>Las fotos vienen de Wikimedia Commons; cada una muestra su autoría y licencia.</p>
     <form method="dialog" class="row center"><button class="btn primary big">Entendido</button></form>
+  </dialog>
+
+  <dialog id="reminder" class="dialog help" aria-labelledby="remindTitle">
+    <div class="dialog-title" id="remindTitle" tabindex="-1" autofocus>Recordatorio del reto</div>
+    <div id="remindDevice">
+      <p>Tu teléfono avisa como mucho una vez al día, y solo si no has jugado. La hora la decide el sistema.</p>
+      <div class="row center"><button id="remindToggle" class="btn primary big" type="button">🔔 Avisarme</button></div>
+      <hr class="sep" />
+    </div>
+    <p><label for="remindHour">En tu calendario, todos los días a las</label>
+      <select id="remindHour"><option value="09">9:00</option><option value="14">14:00</option><option value="20" selected>20:00</option></select></p>
+    <div class="row center">
+      <a id="remindIOS" class="btn" target="_blank" rel="noopener">iPhone y otros</a>
+      <a id="remindGoogle" class="btn" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+    </div>
+    <form method="dialog" class="row center"><button class="btn">Cerrar</button></form>
   </dialog>
 
   <dialog id="shutdown" class="shutdown" aria-label="Apagado">

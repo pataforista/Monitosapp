@@ -4,6 +4,7 @@ import * as photos from "./js/photos.js";
 import * as explore from "./js/explore.js";
 import * as quiz from "./js/quiz.js";
 import * as memory from "./js/memory.js";
+import * as reminder from "./js/reminder.js";
 import * as gallery from "./js/gallery.js";
 import { $, canInstall, el, install, sound, status, toast } from "./js/ui.js";
 
@@ -145,6 +146,8 @@ function setupDesktop() {
   $("shutdown").addEventListener("click", () => $("shutdown").close());
 
   item("menuInstall", install);
+  item("menuRemind", reminder.open);
+  reminder.init(quiz.dailyReady);
   item("menuPD", () => {
     const only = !store.getSetting("onlyPD");
     setOnlyPD(only);
@@ -174,7 +177,7 @@ async function init() {
   const collected = renderCollected;
   const playing = renderFilters;
   explore.init({ toggleAlbum, collected, allowAll: () => setOnlyPD(false) });
-  quiz.init({ collected, playing });
+  quiz.init({ collected, playing, remind: reminder.open, dailyDone: () => reminder.sync(true) });
   memory.init({ collected, playing });
   gallery.init({ toggleAlbum, open: (item) => { explore.show(item); location.hash = "explorar"; } });
   $("dailyPlay").addEventListener("click", () => { location.hash = "adivina"; route(); quiz.startDaily(); });
@@ -186,11 +189,12 @@ async function init() {
   catch (err) { console.warn(err); }
 
   quiz.renderStart();
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderDaily(); }); // pudo cambiar el día
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderDaily(); reminder.sync(quiz.dailyReady()); } }); // pudo cambiar el día
   addEventListener("hashchange", route);
   addEventListener("online", () => { photos.retryNow(); status("De vuelta en línea."); });
   addEventListener("offline", () => status("Sin conexión: usando fotos guardadas."));
   route();
+  reminder.sync(quiz.dailyReady()).catch((err) => console.warn(err));
 
   photos.recoverPending()
     .then((n) => { if (n) { toast(`Recuperé ${n} de tus favoritos anteriores en el álbum.`); refreshAlbumViews(); } })

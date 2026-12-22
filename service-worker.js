@@ -1,15 +1,16 @@
 // Sube VERSION cuando cambie la lista de archivos.
-const VERSION = "v5";
+const VERSION = "v6";
 const APP = `monitos-app-${VERSION}`;
 const VIEWED = "monitos-fotos-v1";
 const ALBUM = "monitos-album-v1";
+const STATE = "monitos-estado-v1";
 const MAX_VIEWED = 150;
 const PHOTO_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
 
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./catalog.json", "./manifest.webmanifest",
   "./js/species.js", "./js/store.js", "./js/photos.js", "./js/ui.js",
-  "./js/explore.js", "./js/quiz.js", "./js/memory.js", "./js/gallery.js",
+  "./js/explore.js", "./js/quiz.js", "./js/memory.js", "./js/gallery.js", "./js/reminder.js",
   "./fonts/vt323.woff2", "./favicon.ico", "./icons/icon-192.png", "./icons/icon-512.png"
 ];
 
@@ -26,9 +27,43 @@ self.addEventListener("activate", (event) => {
     for (const name of await caches.keys()) {
       // Solo cachés de esta app: el dominio puede alojar otras.
       const ours = /^(monitos-|app-shell-|monkey-images-)/.test(name);
-      if (ours && ![APP, VIEWED, ALBUM].includes(name)) await caches.delete(name);
+      if (ours && ![APP, VIEWED, ALBUM, STATE].includes(name)) await caches.delete(name);
     }
     await self.clients.claim();
+  })());
+});
+
+// ── Recordatorio del reto diario (ver js/reminder.js) ──
+self.addEventListener("periodicsync", (event) => {
+  if (event.tag === "reto-diario") event.waitUntil(remind());
+});
+
+async function remind() {
+  const cache = await caches.open(STATE);
+  const saved = await cache.match("./estado");
+  if (!saved) return;
+  const state = await saved.json();
+  const d = new Date();
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const sleeping = d.getHours() < 9 || d.getHours() >= 21;
+  // Tras tres avisos sin respuesta se calla hasta que la persona vuelva a abrir la app.
+  if (!state.ready || state.done === day || state.notified === day || state.ignored >= 3 || sleeping) return;
+  await self.registration.showNotification("Hay reto nuevo 🐒", {
+    body: "Cinco fotos pixeladas. ¿Quién es?", tag: "reto-diario", lang: "es",
+    icon: "./icons/icon-192.png", badge: "./icons/icon-192.png"
+  });
+  await self.navigator.setAppBadge?.();
+  await cache.put("./estado", new Response(JSON.stringify({ ...state, notified: day, ignored: state.ignored + 1 })));
+}
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const target = new URL("./#adivina", self.registration.scope).href;
+    const [open] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (!open) return self.clients.openWindow(target);
+    await open.focus();
+    return open.navigate(target).catch(() => { });
   })());
 });
 

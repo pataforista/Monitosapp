@@ -105,6 +105,7 @@ button { touch-action: manipulation; }
 
 .daily { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 8px 8px; padding: 3px 4px 3px 10px; background: #ffffe1; border: 1px solid var(--ink); }
 .dot { display: inline-block; width: 12px; height: 12px; background: #d40000; border: 1px solid var(--white); border-radius: 50%; }
+select { min-height: 44px; padding: 4px 8px; font: inherit; background: var(--white); border: 2px solid; border-color: var(--in); border-radius: 0; }
 .marks { font-size: 34px; letter-spacing: 3px; line-height: 1.1; }
 .sep { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--shade); border-bottom: 1px solid var(--white); }
 

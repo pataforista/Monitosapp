@@ -6,6 +6,7 @@ import * as quiz from "./js/quiz.js";
 import * as memory from "./js/memory.js";
 import * as reminder from "./js/reminder.js";
 import * as gallery from "./js/gallery.js";
+import { comprobarAcceso } from "./js/acceso.js";
 import { $, canInstall, el, install, sound, status, toast } from "./js/ui.js";
 
 const VIEWS = ["explorar", "jugar", "album", "buscar"];
@@ -174,6 +175,7 @@ function setupKeys() {
 }
 
 async function init() {
+  comprobarAcceso();
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./service-worker.js").catch((err) => console.warn("Sin modo offline:", err));
   }

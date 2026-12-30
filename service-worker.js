@@ -1,5 +1,5 @@
 // Sube VERSION cuando cambie la lista de archivos.
-const VERSION = "v9";
+const VERSION = "v10";
 const APP = `monitos-app-${VERSION}`;
 const VIEWED = "monitos-fotos-v1";
 const ALBUM = "monitos-album-v1";
@@ -10,7 +10,7 @@ const PHOTO_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./catalog.json", "./manifest.webmanifest",
   "./js/species.js", "./js/store.js", "./js/photos.js", "./js/ui.js",
-  "./js/explore.js", "./js/quiz.js", "./js/memory.js", "./js/gallery.js", "./js/reminder.js",
+  "./js/explore.js", "./js/quiz.js", "./js/memory.js", "./js/gallery.js", "./js/reminder.js", "./js/acceso.js",
   "./fonts/vt323.woff2", "./favicon.ico", "./icons/icon-192.png", "./icons/icon-512.png"
 ];
 
@@ -71,6 +71,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+  if (url.pathname.endsWith("/_pase")) return; // la suscripción siempre se pregunta al servidor
   if (url.origin === location.origin) event.respondWith(appFile(event));
   // Solo peticiones CORS: una respuesta opaca no se puede comprobar ni reutilizar bien.
   else if (PHOTO_HOSTS.includes(url.hostname) && request.mode === "cors" && request.destination === "image") {
